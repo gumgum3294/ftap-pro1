@@ -1,0 +1,9 @@
+{
+  "name": "ftap-pro-check",
+  "version": "1.0.0",
+  "description": "Search a Roblox player and check if they are an FTAP professional",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
