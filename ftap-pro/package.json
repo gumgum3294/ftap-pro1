@@ -1,0 +1,12 @@
+{
+  "name": "ftap-pro-check",
+  "version": "1.1.0",
+  "private": true,
+  "description": "FTAP Pro Roblox player identification website",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
+  }
+}
