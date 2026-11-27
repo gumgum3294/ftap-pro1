@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTAP Pro Check</title>
+<style>
+:root{--bg:#0d0f16;--panel:#161a25;--panel2:#1d2230;--line:#2a3042;--text:#eef1f8;--muted:#9aa3b8;--accent:#ffb400;--good:#35d07f;--bad:#ff5d6c;--blue:#4cc9f0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(1100px 560px at 85% -10%,#1b2348 0,transparent 60%),radial-gradient(800px 500px at -10% 110%,#2a1a3d 0,transparent 55%),var(--bg)}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(13,15,22,.85);backdrop-filter:blur(8px);z-index:5}
+.logo{font-weight:900;letter-spacing:.08em;font-size:20px}
+.logo b{color:var(--accent)}
+main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:clamp(28px,5vw,44px);margin:12px 0 6px;font-weight:900;line-height:1.05}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 22px;font-size:17px}
+.search{display:flex;gap:10px}
+input[type=text],input[type=password],textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px 16px;font:inherit;font-size:17px;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+button,.btn{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:12px;padding:13px 20px;background:var(--accent);color:#14161d;text-decoration:none;display:inline-block;white-space:nowrap}
+button:hover,.btn:hover{filter:brightness(1.08)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button.good{background:var(--good)}
+button.bad{background:var(--bad);color:#fff}
+button.small{padding:7px 12px;font-size:14px;border-radius:9px}
+button:disabled{opacity:.5;cursor:wait}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:20px}
+.panel h2,.panel h3{margin:0 0 10px}
+#msg{min-height:24px;margin-top:12px;color:var(--muted)}
+#msg.err{color:var(--bad)}
+.player{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.avatar{width:128px;height:128px;border-radius:20px;background:var(--panel2);border:2px solid var(--line);object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:var(--muted)}
+.pname{font-size:28px;font-weight:900}
+.meta{color:var(--muted);margin-top:2px}
+.badge{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;font-weight:900;letter-spacing:.06em;font-size:14px}
+.badge.pro{background:var(--good);color:#06240f}
+.badge.no{background:#3a2330;color:#ff9aa5}
+canvas#card{width:100%;max-width:640px;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.swatch{width:32px;height:32px;border-radius:50%;border:2px solid #fff3;cursor:pointer;padding:0}
+.swatch.on{border-color:#fff}
+input[type=color]{width:44px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.phone{font-size:clamp(26px,5vw,38px);font-weight:900;color:var(--accent);text-decoration:none}
+.tryout{display:grid;gap:10px;margin-top:14px;max-width:520px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;cursor:pointer;color:inherit;font:inherit}
+.tile:hover{border-color:var(--accent)}
+.tile img,.tile .ph{width:72px;height:72px;border-radius:14px;object-fit:cover;background:var(--panel);display:block;margin:0 auto 8px}
+.tile .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .bar{height:4px;border-radius:2px;margin-top:8px}
+.req{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0;flex-wrap:wrap}
+.req:first-of-type{border-top:0}
+.req .who{font-weight:800}
+.req .note{color:var(--muted);font-size:14px;margin-top:2px;word-break:break-word}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;margin-left:8px}
+.tag.new{background:#3b3010;color:var(--accent)}
+.tag.done{background:#10301e;color:var(--good)}
+.linkbtn{background:none;border:0;color:var(--blue);padding:0;font-weight:800;cursor:pointer;font-size:inherit}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:380px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.hidden{display:none!important}
+.empty{color:var(--muted)}
+@media(max-width:560px){.search{flex-direction:column}.avatar{width:96px;height:96px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">FTAP <b>PRO</b> CHECK</div>
+  <div>
+    <button id="adminBtn" class="ghost small">Admin</button>
+  </div>
+</header>
+
+<main>
+  <h1>Is this player an <span>FTAP pro</span>?</h1>
+  <p class="sub">Search a Roblox username to see if they're a professional at Fling Things and People.</p>
+
+  <form class="search" id="searchForm" autocomplete="off">
+    <input type="text" id="q" placeholder="Roblox username" maxlength="20" autocapitalize="off" spellcheck="false" aria-label="Roblox username">
+    <button type="submit">Search</button>
+  </form>
+  <div id="msg" role="status"></div>
+  <div id="result"></div>
+
+  <section class="panel hidden" id="adminPanel">
+    <h2>Tryout requests <span id="reqCount" class="meta"></span></h2>
+    <div id="reqList"></div>
+    <div class="row"><button class="ghost small" id="reqRefresh">Refresh</button></div>
+  </section>
+
+  <section class="panel" id="tryoutSection">
+    <h2>Want to go pro?</h2>
+    <p class="meta" style="margin:0 0 8px">Call for a tryout:</p>
+    <a class="phone" href="tel:+12484647405">248 464 7405</a>
+    <p class="meta">You can also leave a request and an admin will see it.</p>
+    <form class="tryout" id="tryoutForm" autocomplete="off">
+      <input type="text" id="tryName" placeholder="Your Roblox username" maxlength="20" autocapitalize="off" spellcheck="false" aria-label="Your Roblox username">
+      <textarea id="tryNote" rows="2" maxlength="300" placeholder="Anything else? (optional)" aria-label="Note"></textarea>
+      <button type="submit">Request a tryout</button>
+      <div id="tryMsg" class="meta"></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Current pros</h2>
+    <div id="pros" class="grid"></div>
+    <div id="prosEmpty" class="empty hidden">No pros have been approved yet.</div>
+  </section>
+</main>
+
+<dialog id="loginDlg">
+  <form id="loginForm">
+    <h3 style="margin-top:0">Admin login</h3>
+    <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" aria-label="Admin password">
+    <div id="loginMsg" class="meta" style="min-height:22px;margin-top:8px"></div>
+    <div class="row" style="margin-top:6px">
+      <button type="submit">Log in</button>
+      <button type="button" class="ghost" id="loginCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+
+/* ---------- admin session (token only; the password is checked on the server) ---------- */
+let token = null;
+try { token = sessionStorage.getItem('ftap_admin'); } catch {}
+function setToken(t) {
+  token = t;
+  try { t ? sessionStorage.setItem('ftap_admin', t) : sessionStorage.removeItem('ftap_admin'); } catch {}
+  renderAdmin();
+}
+async function api(path, opts = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const r = await fetch(path, { ...opts, headers });
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (r.status === 401 && token && path !== '/api/admin/login') setToken(null);
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: r.status });
+  return data;
+}
+
+/* ---------- messages ---------- */
+function showMsg(t, err) { const m = $('#msg'); m.textContent = t || ''; m.className = err ? 'err' : ''; }
+
+/* ---------- ID card (drawn on a canvas so the preview == the download) ---------- */
+const FONT = "'Trebuchet MS','Segoe UI',system-ui,sans-serif";
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return .2126 * f(n >> 16) + .7152 * f((n >> 8) & 255) + .0722 * f(n & 255);
+}
+function loadImg(src) {
+  return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+}
+function spacing(c, px) { if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
+
+async function drawCard(canvas, p) {
+  const W = 1000, H = 630, acc = p.color || '#ffb400';
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext('2d');
+  const img = await loadImg('/api/avatar/' + p.id);
+  c.save(); rr(c, 0, 0, W, H, 36); c.clip();
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#11141d'); g.addColorStop(1, '#1c2132');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = .07; c.fillStyle = acc;
+  for (let x = -H; x < W; x += 46) { c.beginPath(); c.moveTo(x, H); c.lineTo(x + 30, H); c.lineTo(x + 30 + H, 0); c.lineTo(x + H, 0); c.closePath(); c.fill(); }
+  c.globalAlpha = 1;
+  // header band
+  c.fillStyle = acc; c.fillRect(0, 0, W, 112);
+  const ink = lum(acc) > .35 ? '#12141c' : '#ffffff';
+  c.fillStyle = ink; c.textBaseline = 'alphabetic';
+  c.font = `800 22px ${FONT}`; spacing(c, 4); c.fillText('FLING THINGS AND PEOPLE', 44, 46);
+  c.font = `900 40px ${FONT}`; spacing(c, 2); c.fillText('PROFESSIONAL PLAYER ID', 44, 92);
+  spacing(c, 0);
+  // avatar
+  c.fillStyle = acc; rr(c, 44, 152, 300, 300, 28); c.fill();
+  c.save(); rr(c, 52, 160, 284, 284, 22); c.clip();
+  if (img) c.drawImage(img, 52, 160, 284, 284);
+  else { c.fillStyle = '#2a3042'; c.fillRect(52, 160, 284, 284); c.fillStyle = '#9aa3b8'; c.font = `900 130px ${FONT}`; c.textAlign = 'center'; c.fillText(p.name[0].toUpperCase(), 194, 346); c.textAlign = 'left'; }
+  c.restore();
+  // name
+  const X = 388;
+  c.fillStyle = '#9aa3b8'; c.font = `800 18px ${FONT}`; spacing(c, 3); c.fillText('PLAYER', X, 184); spacing(c, 0);
+  let size = 64; c.fillStyle = '#ffffff';
+  do { c.font = `900 ${size}px ${FONT}`; size -= 2; } while (c.measureText(p.name).width > 570 && size > 26);
+  c.fillText(p.name, X, 244);
+  if (p.displayName && p.displayName !== p.name) { c.fillStyle = '#9aa3b8'; c.font = `700 26px ${FONT}`; c.fillText(p.displayName.slice(0, 28), X, 284); }
+  // fields
+  const field = (label, value, x, y, color) => {
+    c.fillStyle = '#9aa3b8'; c.font = `800 16px ${FONT}`; spacing(c, 3); c.fillText(label, x, y); spacing(c, 0);
+    c.fillStyle = color || '#ffffff'; c.font = `800 30px ${FONT}`; c.fillText(value, x, y + 38);
+  };
+  const date = p.approvedAt ? new Date(p.approvedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  field('ROBLOX ID', String(p.id), X, 340);
+  field('APPROVED', date, 700, 340);
+  field('ID NO.', 'FTAP-' + String(p.id).slice(-6).padStart(6, '0'), X, 424);
+  field('STATUS', 'VERIFIED PRO', 700, 424, acc);
+  // barcode
+  let s = 0; for (const ch of String(p.id)) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  c.fillStyle = '#e9edf7';
+  for (let x = 44; x < 540;) { const w = 2 + Math.floor(rnd() * 5); if (rnd() > .35) c.fillRect(x, 500, w, 78); x += w + 2 + Math.floor(rnd() * 3); }
+  c.fillStyle = '#9aa3b8'; c.font = `700 16px ${FONT}`; spacing(c, 3); c.fillText('FTAP-' + String(p.id).slice(-6).padStart(6, '0'), 44, 606); spacing(c, 0);
+  // stamp
+  c.save(); c.translate(790, 540); c.rotate(-.12);
+  c.strokeStyle = acc; c.lineWidth = 5; rr(c, -130, -42, 260, 84, 14); c.stroke();
+  c.fillStyle = acc; c.textAlign = 'center'; c.font = `900 32px ${FONT}`; spacing(c, 3); c.fillText('FTAP PRO', 0, 12);
+  c.restore();
+  c.restore();
+}
+
+/* ---------- search + result ---------- */
+let current = null;
+const PRESETS = ['#ffb400', '#ff5d6c', '#35d07f', '#4cc9f0', '#a78bfa', '#ff7ac6', '#ffffff', '#ff7a1a'];
+
+async function search(name) {
+  name = name.trim();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) { showMsg('Roblox usernames are 3-20 letters, numbers or underscores.', true); return; }
+  showMsg('Searching...');
+  try {
+    current = await api('/api/player?name=' + encodeURIComponent(name));
+    showMsg('');
+    try { history.replaceState(null, '', '?u=' + encodeURIComponent(current.name)); } catch {}
+    $('#tryName').value = current.isPro ? $('#tryName').value : current.name;
+  } catch (e) {
+    current = null;
+    showMsg(e.status === 404 ? 'No Roblox player named "' + name + '".' : e.message, true);
+  }
+  renderResult();
+}
+
+function avatarImg(id, name, cls) {
+  const img = el('img', { class: cls, alt: name + ' avatar', src: '/api/avatar/' + id, loading: 'lazy' });
+  img.addEventListener('error', () => img.replaceWith(el('div', { class: cls === 'avatar' ? 'avatar' : 'ph' }, name[0].toUpperCase())));
+  return img;
+}
+
+async function setPro(isPro, color) {
+  const p = current;
+  try {
+    const out = await api('/api/admin/pro', { method: 'POST', body: JSON.stringify({ userId: p.id, name: p.name, displayName: p.displayName, isPro, color }) });
+    current = { ...p, isPro: out.isPro, color: out.color || null, approvedAt: out.approvedAt || null };
+    showMsg(isPro ? p.name + ' is now a pro.' : p.name + ' is no longer a pro.');
+  } catch (e) { showMsg(e.message, true); return; }
+  renderResult(); loadPros();
+}
+
+function renderResult() {
+  const box = $('#result'); box.replaceChildren();
+  if (!current) return;
+  const p = current;
+  const panel = el('div', { class: 'panel' });
+  panel.append(el('div', { class: 'player' },
+    avatarImg(p.id, p.name, 'avatar'),
+    el('div', null,
+      el('div', { class: 'pname' }, p.name),
+      el('div', { class: 'meta' }, p.displayName !== p.name ? 'Display name: ' + p.displayName : ' '),
+      el('div', { class: 'meta' }, 'Roblox ID ' + p.id),
+      el('span', { class: 'badge ' + (p.isPro ? 'pro' : 'no') }, p.isPro ? 'FTAP PRO' : 'NOT A PRO'))));
+  box.append(panel);
+
+  if (p.isPro) {
+    const canvas = el('canvas', { id: 'card', 'aria-label': 'Pro ID card for ' + p.name });
+    const dl = el('button', { onclick: () => downloadCard(canvas, p) }, 'Download ID card');
+    box.append(el('div', { class: 'panel' }, el('h3', null, 'Pro ID card'), canvas, el('div', { class: 'row' }, dl)));
+    drawCard(canvas, p);
+  } else {
+    box.append(el('div', { class: 'panel' },
+      el('h3', null, 'Not a pro yet'),
+      el('p', { class: 'meta', style: 'margin:0 0 10px' }, 'Only pros get an ID card. Call 248 464 7405 for a tryout, or send a request below.'),
+      el('a', { class: 'btn', href: 'tel:+12484647405' }, 'Call 248 464 7405'), ' ',
+      el('button', { class: 'ghost', onclick: () => { $('#tryoutSection').scrollIntoView({ behavior: 'smooth' }); $('#tryNote').focus(); } }, 'Request a tryout')));
+  }
+
+  if (token) box.append(adminControls(p));
+}
+
+function adminControls(p) {
+  const box = el('div', { class: 'panel' }, el('h3', null, 'Admin controls'));
+  if (!p.isPro) {
+    box.append(el('div', { class: 'row' }, el('button', { class: 'good', onclick: () => setPro(true, '#ffb400') }, 'Approve as pro')));
+    return box;
+  }
+  box.append(el('div', { class: 'meta' }, 'Card color'));
+  const row = el('div', { class: 'row' });
+  const apply = async color => {
+    current.color = color;
+    renderResult();
+    try { await api('/api/admin/pro', { method: 'POST', body: JSON.stringify({ userId: p.id, name: p.name, isPro: true, color }) }); loadPros(); }
+    catch (e) { showMsg(e.message, true); }
+  };
+  for (const col of PRESETS) {
+    row.append(el('button', { class: 'swatch' + (col === p.color ? ' on' : ''), style: 'background:' + col, title: col, 'aria-label': 'Set card color ' + col, onclick: () => apply(col) }));
+  }
+  const pick = el('input', { type: 'color', value: p.color || '#ffb400', 'aria-label': 'Custom card color' });
+  pick.addEventListener('change', () => apply(pick.value));
+  row.append(pick);
+  box.append(row, el('div', { class: 'row' }, el('button', { class: 'bad', onclick: () => { if (confirm('Remove pro status from ' + p.name + '?')) setPro(false); } }, 'Remove pro status')));
+  return box;
+}
+
+function downloadCard(canvas, p) {
+  canvas.toBlob(b => {
+    const url = URL.createObjectURL(b);
+    const a = el('a', { href: url, download: 'FTAP-Pro-ID-' + p.name + '.png' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }, 'image/png');
+}
+
+/* ---------- pros list ---------- */
+async function loadPros() {
+  try {
+    const list = await api('/api/pros');
+    const g = $('#pros'); g.replaceChildren();
+    $('#prosEmpty').classList.toggle('hidden', list.length > 0);
+    for (const p of list.slice(0, 60)) {
+      g.append(el('button', { class: 'tile', onclick: () => { $('#q').value = p.name; search(p.name); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+        avatarImg(p.userId, p.name, 'x'), el('div', { class: 'n' }, p.name), el('div', { class: 'bar', style: 'background:' + p.color })));
+    }
+  } catch {}
+}
+
+/* ---------- tryout requests ---------- */
+$('#tryoutForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('#tryMsg');
+  try {
+    await api('/api/tryout', { method: 'POST', body: JSON.stringify({ robloxName: $('#tryName').value.trim(), note: $('#tryNote').value }) });
+    m.textContent = 'Request sent! An admin will see it. You can also call 248 464 7405.';
+    $('#tryNote').value = '';
+  } catch (err) { m.textContent = err.message; }
+});
+
+async function loadRequests() {
+  if (!token) return;
+  try {
+    const list = await api('/api/admin/requests');
+    const box = $('#reqList'); box.replaceChildren();
+    const open = list.filter(r => r.status === 'new').length;
+    $('#reqCount').textContent = '(' + open + ' new, ' + list.length + ' total)';
+    if (!list.length) box.append(el('div', { class: 'empty' }, 'No requests yet.'));
+    for (const r of list) {
+      const act = async action => { try { await api('/api/admin/request', { method: 'POST', body: JSON.stringify({ id: r.id, action }) }); loadRequests(); } catch (e) { showMsg(e.message, true); } };
+      box.append(el('div', { class: 'req' },
+        el('div', null,
+          el('div', null,
+            el('button', { class: 'linkbtn', onclick: () => { $('#q').value = r.robloxName; search(r.robloxName); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, r.robloxName),
+            el('span', { class: 'tag ' + r.status }, r.status === 'new' ? 'NEW' : 'DONE'),
+            el('span', { class: 'meta', style: 'margin-left:8px;font-size:13px' }, new Date(r.createdAt).toLocaleString())),
+          r.note ? el('div', { class: 'note' }, r.note) : null),
+        el('div', { class: 'row', style: 'margin:0' },
+          el('button', { class: 'ghost small', onclick: () => act(r.status === 'new' ? 'done' : 'reopen') }, r.status === 'new' ? 'Mark done' : 'Reopen'),
+          el('button', { class: 'ghost small', onclick: () => { if (confirm('Delete this request?')) act('delete'); } }, 'Delete'))));
+    }
+  } catch {}
+}
+$('#reqRefresh').addEventListener('click', loadRequests);
+
+/* ---------- admin UI ---------- */
+function renderAdmin() {
+  const on = !!token;
+  $('#adminBtn').textContent = on ? 'Admin: log out' : 'Admin';
+  $('#adminPanel').classList.toggle('hidden', !on);
+  if (on) loadRequests();
+  renderResult();
+}
+$('#adminBtn').addEventListener('click', async () => {
+  if (token) { try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch {} setToken(null); return; }
+  $('#pw').value = ''; $('#loginMsg').textContent = '';
+  $('#loginDlg').showModal(); $('#pw').focus();
+});
+$('#loginCancel').addEventListener('click', () => $('#loginDlg').close());
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const out = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) });
+    $('#pw').value = '';
+    $('#loginDlg').close();
+    setToken(out.token);
+  } catch (err) { $('#loginMsg').textContent = err.message; }
+});
+
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); search($('#q').value); });
+
+/* ---------- start ---------- */
+loadPros();
+renderAdmin();
+if (token) api('/api/admin/me').catch(() => {});
+const startName = new URLSearchParams(location.search).get('u');
+if (startName) { $('#q').value = startName; search(startName); }
+</script>
+</body>
+</html>
